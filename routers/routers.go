@@ -9,19 +9,18 @@ import (
 	"go.uber.org/zap"
 )
 
-type Services struct {
-	UserPhoneService *services.UserPhoneService
-}
-
-func SetupRoutes(r *gin.Engine, services *Services, logger *zap.Logger, jwtSecret string) {
+func SetupRoutes(r *gin.Engine, services *services.Factory, logger *zap.Logger, jwtSecret string) {
 	api := r.Group("/api/v1")
 
 	api.GET("version", func(ctx *gin.Context) {
 		ctx.JSON(http.StatusOK, gin.H{"version": "1.0.0"})
 	})
 
-	UserPhoneLoginRouters(api, services.UserPhoneService, logger)
+	public := api.Group("")
+	GoodRouters(public, services.Goods, logger)
+
+	UserPhoneLoginRouters(api, services.UserPhone, logger)
 	protected := api.Group("")
 	protected.Use(middlewares.JWTAuth(jwtSecret, logger))
-	UserPhoneRouters(protected, services.UserPhoneService, logger)
+	UserPhoneRouters(protected, services.UserPhone, logger)
 }
