@@ -6,6 +6,7 @@ import (
 	"scalper/config"
 	"scalper/middlewares"
 	"scalper/routers"
+	"scalper/services"
 	"time"
 
 	ginzap "github.com/gin-contrib/zap"
@@ -16,6 +17,8 @@ import (
 )
 
 func main() {
+	ctx := context.Background()
+
 	cfg, err := config.LoadEnvConfig()
 	if err != nil {
 		log.Fatalf("failed to load config: %v", err)
@@ -34,10 +37,17 @@ func main() {
 	if err != nil {
 		logger.Fatal("Failed to initialize MongoDB: %v", zap.Error(err))
 	}
-	defer client.Disconnect(context.Background())
+	defer client.Disconnect(ctx)
+
+	clientQmgo, models, errQmgo := config.InitMongo(cfg.MongoConfig.URI, cfg.MongoConfig.Database, ctx, logger)
+	if errQmgo != nil {
+		logger.Fatal("Failed to initialize MongoDB with qmgo: %v", zap.Error(errQmgo))
+	}
+
+	defer config.Close(clientQmgo, ctx, logger)
 
 	// Initialize UserService
-	services := config.InitServices(repos, logger)
+	services := services.NewFactory(repos, models, logger)
 
 	// Initialize Gin
 	r := gin.New()
@@ -59,9 +69,7 @@ func main() {
 	r.Use(middlewares.ResponseFormatter(logger))
 	r.Use(ginzap.RecoveryWithZap(logger, true))
 
-	routers.SetupRoutes(r, &routers.Services{
-		UserPhoneService: services.UserPhoneService,
-	}, logger, viper.GetString("JwtSecret"))
+	routers.SetupRoutes(r, services, logger, viper.GetString("JwtSecret"))
 
 	// Run server
 	if err := r.Run(viper.GetString("PORT")); err != nil {

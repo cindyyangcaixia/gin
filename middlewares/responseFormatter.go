@@ -12,13 +12,18 @@ import (
 
 type responseWriter struct {
 	gin.ResponseWriter
-	body *bytes.Buffer
+	body   *bytes.Buffer
+	status int
 }
 
 func (w *responseWriter) Write(b []byte) (int, error) {
 	w.body.Write(b)
 	return len(b), nil
 	// return w.ResponseWriter.Write(b)
+}
+
+func (w *responseWriter) WriteHeader(code int) {
+	w.status = code
 }
 
 func writeJsonResponse(ctx *gin.Context, logger *zap.Logger, status int, code int, message string, data interface{}, writer gin.ResponseWriter) {
@@ -36,6 +41,7 @@ func writeJsonResponse(ctx *gin.Context, logger *zap.Logger, status int, code in
 	// 	zap.Bool("written", writer.Written()),
 	// )
 	writer.Header().Set("Content-Type", "application/json")
+	writer.Header().Del("Content-Length")
 	writer.WriteHeader(status)
 	if err := json.NewEncoder(writer).Encode(formatted); err != nil {
 		logger.Error("Failed to encode response", zap.Error(err), zap.Int("code", code))
@@ -78,11 +84,6 @@ func ResponseFormatter(logger *zap.Logger) gin.HandlerFunc {
 			return
 		}
 
-		// todo
-		if ctx.Writer.Status() >= http.StatusBadRequest {
-			return
-		}
-
 		var data interface{}
 		if err := json.Unmarshal(writer.body.Bytes(), &data); err != nil {
 			writeJsonResponse(ctx, logger, http.StatusInternalServerError, errors.ErrCodeInternalServer,
@@ -90,6 +91,12 @@ func ResponseFormatter(logger *zap.Logger) gin.HandlerFunc {
 			return
 		}
 
+		if ctx.Writer.Status() >= http.StatusBadRequest {
+			writeJsonResponse(ctx, logger, ctx.Writer.Status(), ctx.Writer.Status(), http.StatusText(ctx.Writer.Status()), data, writer.ResponseWriter)
+			return
+		}
+
+		logger.Info("format", zap.Any("res", data))
 		writeJsonResponse(ctx, logger, ctx.Writer.Status(), 0, "Success", data, writer.ResponseWriter)
 	}
 }
