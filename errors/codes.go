@@ -53,10 +53,13 @@ const (
 	ErrCodeInvalidSerial      = 90201 // Invalid serial number
 	ErrCodeInvalidPhoneNumber = 90202 // Invalid phone number
 	ErrCodeUserNotExist       = 90203
+	ErrCodeHashError          = 90204
+	ErrCodePasswordNotMatch   = 90205
 
 	// Database Errors (90300-90399)
 	ErrCodeDatabaseQueryFailed = 90300 // Database query failed
 	ErrCodeRecordNotFound      = 90301 // Record not found
+	ErrCodeInsertError         = 90302
 )
 
 // ErrorMessages maps error codes to human-readable messages

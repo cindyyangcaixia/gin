@@ -6,13 +6,14 @@ import (
 	"scalper/errors"
 	"scalper/models"
 	"scalper/repositories"
+	"scalper/utils"
 	"time"
 
 	stderrors "github.com/pkg/errors"
+	"github.com/qiniu/qmgo"
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/spf13/viper"
-	"go.mongodb.org/mongo-driver/mongo"
 	"go.uber.org/zap"
 )
 
@@ -35,15 +36,18 @@ func NewUserPhoneService(repo *repositories.UserPhoneRepository,
 }
 
 func (s *UserPhoneService) CreateUserPhone(ctx context.Context,
-	userPhone *models.UserPhone) (*mongo.InsertOneResult, error) {
+	userPhone *models.UserPhone) (*qmgo.InsertOneResult, error) {
 
-	// hashedBytes, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-	// if err != nil {
-	// 	hashedPassword := string(hashedBytes)
-	// }
+	password, err := utils.HashPassword(userPhone.Password)
+	if err != nil {
+		return nil, errors.NewAppError(errors.ErrCodeHashError, http.StatusBadRequest, err, "")
+	}
+	userPhone.Password = password
+
+	s.logger.Info("insert", zap.Any("phone", userPhone))
 	res, err := s.repo.InsertOne(ctx, userPhone)
 	if err != nil {
-		return nil, errors.NewAppError(errors.ErrCodeUserNotExist, http.StatusBadRequest, err, "")
+		return nil, errors.NewAppError(errors.ErrCodeInsertError, http.StatusBadRequest, err, "")
 	}
 	return res, nil
 }
@@ -79,9 +83,11 @@ func (s *UserPhoneService) Login(ctx context.Context, phoneNumber string, passwo
 		return "", errors.NewAppError(errors.ErrCodeUserNotExist, http.StatusNotFound, stderrors.New("invalid users"), "")
 	}
 
-	// if err := bcrypt.CompareHashAndPassword([]byte(userPhone.PasswordHash), []byte(password)); err != nil {
-	// 	return "", errors.New("invalid credentials")
-	// }
+	some := utils.CheckPassword(userPhone.Password, password)
+
+	if !some {
+		return "", errors.NewAppError(errors.ErrCodePasswordNotMatch, http.StatusBadRequest, stderrors.New("password not match"), "")
+	}
 
 	expirationTime := time.Now().Add(time.Duration(viper.GetInt64("JwtExpiration")) * time.Hour)
 	claims := &Claims{

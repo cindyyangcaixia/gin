@@ -25,8 +25,7 @@ func JWTAuth(secret string, logger *zap.Logger) gin.HandlerFunc {
 		}
 
 		parts := strings.Split(tokenString, " ")
-		if len(parts) != 2 || strings.ToLower(parts[0]) != "bearer" {
-			logger.Error("Invalid Authorization header")
+		if len(parts) != 2 || parts[0] != "Bearer" {
 			c.Set("app_error", errors.NewAppError(errors.ErrCodeInvalidToken, http.StatusUnauthorized, stderrors.New("Invalid Authorization header"), ""))
 			c.Abort()
 			return

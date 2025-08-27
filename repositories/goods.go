@@ -12,19 +12,20 @@ import (
 )
 
 type GoodsRepositories struct {
-	collection *qmgo.Collection
-	logger     *zap.Logger
+	// collection *qmgo.Collection
+	// logger     *zap.Logger
+	*BaseRepository
 }
 
-func NewGoodsRepositories(collection *qmgo.Collection, logger *zap.Logger) *GoodsRepositories {
+func NewGoodsRepositories(ctx context.Context, collection *qmgo.Collection, logger *zap.Logger) *GoodsRepositories {
+	base := NewBaseRepository(ctx, collection, nil, logger)
 	return &GoodsRepositories{
-		collection: collection,
-		logger:     logger,
+		BaseRepository: base,
 	}
 }
 
 func (repo *GoodsRepositories) InsertOne(ctx context.Context, goods *models.Goods) (*qmgo.InsertOneResult, error) {
-	res, err := repo.collection.InsertOne(ctx, goods)
+	res, err := repo.coll.InsertOne(ctx, goods)
 	if err != nil {
 		return nil, errors.New(err.Error())
 	}
@@ -35,7 +36,7 @@ func (repo *GoodsRepositories) InsertOne(ctx context.Context, goods *models.Good
 func (repo *GoodsRepositories) ListGoods(ctx context.Context) ([]models.Goods, error) {
 	goods := []models.Goods{}
 	currentTime := time.Now()
-	err := repo.collection.Find(ctx, bson.M{
+	err := repo.coll.Find(ctx, bson.M{
 		"enable": true,
 		"$and": []bson.M{
 			{

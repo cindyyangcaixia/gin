@@ -75,7 +75,8 @@ func ResponseFormatter(logger *zap.Logger) gin.HandlerFunc {
 		if appErr, exists := ctx.Get("app_error"); exists {
 			if err, ok := appErr.(*errors.AppError); ok {
 				// ctx.Error(err.Err)
-				writeJsonResponse(ctx, logger, ctx.Writer.Status(), err.Code, err.Message, nil, writer.ResponseWriter)
+				// logger.Info("format error", zap.Int("status", ctx.Writer.Status()), zap.Int("code", err.Code), zap.String("message", err.Message), zap.Int("s", err.Status))
+				writeJsonResponse(ctx, logger, err.Status, err.Code, err.Message, nil, writer.ResponseWriter)
 				return
 			}
 

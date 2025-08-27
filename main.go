@@ -32,14 +32,7 @@ func main() {
 
 	logger.Info("starting application")
 
-	// Initialize MongoDB
-	client, repos, err := config.InitMongoDB(cfg.MongoConfig, logger)
-	if err != nil {
-		logger.Fatal("Failed to initialize MongoDB: %v", zap.Error(err))
-	}
-	defer client.Disconnect(ctx)
-
-	clientQmgo, models, errQmgo := config.InitMongo(cfg.MongoConfig.URI, cfg.MongoConfig.Database, ctx, logger)
+	clientQmgo, models, errQmgo := config.InitMongo(cfg.MongoConfig, ctx, logger)
 	if errQmgo != nil {
 		logger.Fatal("Failed to initialize MongoDB with qmgo: %v", zap.Error(errQmgo))
 	}
@@ -47,7 +40,9 @@ func main() {
 	defer config.Close(clientQmgo, ctx, logger)
 
 	// Initialize UserService
-	services := services.NewFactory(repos, models, logger)
+	services := services.NewFactory(models, logger)
+
+	// middlewares.RegisterCustomValidations()
 
 	// Initialize Gin
 	r := gin.New()

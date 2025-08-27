@@ -16,7 +16,7 @@ type UserLoginRequest struct {
 }
 
 func UserPhoneLoginRouters(r *gin.RouterGroup, svc *services.UserPhoneService, logger *zap.Logger) {
-	router := r.Group("user-phones")
+	router := r.Group("")
 
 	router.POST("login", middlewares.Validator(&UserLoginRequest{}), func(ctx *gin.Context) {
 		validated, _ := ctx.Get("validated")

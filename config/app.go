@@ -8,7 +8,7 @@ import (
 
 type AppConfig struct {
 	MongoConfig  MongoDBConfig `mapstructure:",squash"`
-	LoggerConfig LoggerConfig  `mapstructure:",squash"`
+	LoggerConfig LoggerConfig `mapstructure:",squash"`
 }
 
 func LoadEnvConfig() (AppConfig, error) {

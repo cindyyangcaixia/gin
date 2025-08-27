@@ -1,6 +1,8 @@
 package repositories
 
 import (
+	"context"
+
 	"github.com/qiniu/qmgo"
 	"go.uber.org/zap"
 )
@@ -10,9 +12,9 @@ type Factory struct {
 	UserPhone *UserPhoneRepository
 }
 
-func NewFactory(db *qmgo.Database, logger *zap.Logger) *Factory {
+func NewFactory(ctx context.Context, db *qmgo.Database, logger *zap.Logger) *Factory {
 	return &Factory{
-		Goods: NewGoodsRepositories(db.Collection("goods"), logger),
-		// UserPhone: NewUserPhoneRepository(db.Collection("userphones"), logger),
+		Goods:     NewGoodsRepositories(ctx, db.Collection("goods"), logger),
+		UserPhone: NewUserPhoneRepository(ctx, db.Collection("userphones"), logger),
 	}
 }

@@ -13,6 +13,12 @@ import (
 	"github.com/go-playground/validator/v10"
 )
 
+func init() {
+	if v, ok := binding.Validator.Engine().(*validator.Validate); ok {
+		_ = v.RegisterValidation("phone", validatePhone)
+	}
+}
+
 func Validator(param interface{}) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// body, _ := c.GetRawData() body只能被获取一次
@@ -41,13 +47,15 @@ func Validator(param interface{}) gin.HandlerFunc {
 			return
 		}
 
-		validator := validator.New()
-		validator.RegisterValidation("phone", validatePhone)
-		if err := validator.Struct(param); err != nil {
-			c.Set("app_error", errors.NewAppError(errors.ErrCodeValidation, http.StatusBadRequest, stderrors.New(err.Error()), err.Error()))
-			c.Abort()
-			return
-		}
+		// validator := validator.New()
+		// validator.RegisterValidation("phone", validatePhone)
+		// if validator, ok := binding.Validator.Engine().(*validator.Validate); ok {
+		// 	if err := validator.Struct(param); err != nil {
+		// 		c.Set("app_error", errors.NewAppError(errors.ErrCodeValidation, http.StatusBadRequest, stderrors.New(err.Error()), err.Error()))
+		// 		c.Abort()
+		// 		return
+		// 	}
+		// }
 
 		c.Set("validated", param)
 		c.Next()

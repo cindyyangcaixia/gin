@@ -12,7 +12,12 @@ import (
 	"go.uber.org/zap"
 )
 
-func InitMongo(uri string, database string, ctx context.Context, logger *zap.Logger) (*qmgo.Client, *repositories.Factory, error) {
+type MongoDBConfig struct {
+	URI      string
+	Database string
+}
+
+func InitMongo(cfg MongoDBConfig, ctx context.Context, logger *zap.Logger) (*qmgo.Client, *repositories.Factory, error) {
 	cmdMonitor := &event.CommandMonitor{
 		Started: func(_ context.Context, evt *event.CommandStartedEvent) {
 			fmt.Printf("[MONGO START] %s %v\n", evt.CommandName, evt.Command)
@@ -33,14 +38,15 @@ func InitMongo(uri string, database string, ctx context.Context, logger *zap.Log
 		ClientOptions: cliOpts,
 	}
 
-	client, err := qmgo.NewClient(ctx, &qmgo.Config{Uri: uri}, qmgoClientOpts)
+	client, err := qmgo.NewClient(ctx, &qmgo.Config{Uri: cfg.URI}, qmgoClientOpts)
 
 	if err != nil {
 		return nil, nil, err
 	}
 
-	db := client.Database(database)
-	repos := repositories.NewFactory(db, logger)
+	db := client.Database(cfg.Database)
+
+	repos := repositories.NewFactory(ctx, db, logger)
 
 	return client, repos, nil
 }

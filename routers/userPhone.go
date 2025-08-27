@@ -34,7 +34,7 @@ func UserPhoneRouters(r *gin.RouterGroup, svc *services.UserPhoneService, logger
 			ctx.Abort()
 			return
 		}
-		userPhone.ID = res.InsertedID.(primitive.ObjectID)
+		userPhone.Id = res.InsertedID.(primitive.ObjectID)
 		ctx.JSON(http.StatusCreated, userPhone)
 	})
 

@@ -1,7 +1,6 @@
 package services
 
 import (
-	"scalper/config"
 	"scalper/repositories"
 
 	"go.uber.org/zap"
@@ -12,9 +11,9 @@ type Factory struct {
 	Goods     *GoodsService
 }
 
-func NewFactory(repos *config.Repositories, models *repositories.Factory, logger *zap.Logger) *Factory {
+func NewFactory(models *repositories.Factory, logger *zap.Logger) *Factory {
 	return &Factory{
-		UserPhone: NewUserPhoneService(repos.UserPhone, logger),
+		UserPhone: NewUserPhoneService(models.UserPhone, logger),
 		Goods:     NewGoodsService(models.Goods, logger),
 	}
 }
